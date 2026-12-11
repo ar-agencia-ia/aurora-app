@@ -4,7 +4,6 @@ const path = require("path");
 const { iniciar, RAIZ } = require("./servidor");
 
 const ID = "111222333444555";
-const CHAVE_TESTE = "chave-de-teste-web3forms";
 const META = "**/connect.facebook.net/**";
 
 // fbevents.js falso: o snippet padrão enfileira as chamadas em fbq.queue; nada chega ao Pixel real da campanha.
@@ -12,9 +11,9 @@ const FBEVENTS_FALSO = "window.__fbeventsCarregado = true;";
 
 async function abrir(
   page,
-  { pixelId = ID, chave = CHAVE_TESTE, antes } = {},
+  { pixelId = ID, antes } = {},
 ) {
-  const alvo = await iniciar({ pixelId, chave });
+  const alvo = await iniciar({ pixelId });
   const pedidosMeta = [];
   await page.route(META, (rota) => {
     pedidosMeta.push(rota.request().url());
@@ -37,7 +36,7 @@ test("ID vazio: sem terceiros, sem cookie, sem aviso", async ({
   page,
   context,
 }) => {
-  const alvo = await iniciar({ pixelId: "", chave: CHAVE_TESTE });
+  const alvo = await iniciar({ pixelId: "" });
   try {
     const origens = new Set();
     page.on("request", (r) => origens.add(new URL(r.url()).origin));
@@ -66,27 +65,11 @@ test("Pixel: init e PageView com o ID, sem recusa", async ({ page }) => {
   }
 });
 
-test("Pixel: clique em Entrar na lista registra ClicouEntrar", async ({
-  page,
-}) => {
-  test.setTimeout(120000);
-  const { alvo } = await abrir(page);
-  try {
-    const botoes = page.locator("[data-entrar]");
-    await expect(botoes).toHaveCount(1);
-    // sem force: o clique só vale se o botão estiver livre (o aviso fixo não pode cobrir o CTA)
-    await botoes.first().click();
-    expect(await chamadas(page)).toContainEqual(["trackCustom", "ClicouEntrar"]);
-  } finally {
-    alvo.fechar();
-  }
-});
-
-test("Pixel: sem Lead nem noscript ao abrir a página", async ({ page }) => {
+test("Pixel: sem Lead, sem ClicouEntrar e sem noscript", async ({ page }) => {
   const { alvo } = await abrir(page);
   try {
     const fila = await chamadas(page);
-    expect(fila.filter((c) => c.includes("Lead"))).toEqual([]);
+    expect(fila.filter((c) => c.includes("Lead") || c.includes("ClicouEntrar"))).toEqual([]);
     const html = fs.readFileSync(path.join(RAIZ, "index.html"), "utf8");
     expect(html).not.toMatch(/facebook\.com\/tr/);
     expect(await page.locator("noscript img").count()).toBe(0);
@@ -177,7 +160,7 @@ for (const [largura, altura] of [
   [1280, 720],
   [360, 800],
 ]) {
-  test(`aviso visível não cobre o CTA do topo sem rolar (${largura}x${altura})`, async ({
+  test(`aviso visível não cobre o título nem o selo sem rolar (${largura}x${altura})`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: largura, height: altura });
@@ -185,23 +168,14 @@ for (const [largura, altura] of [
     try {
       await expect(page.locator("#medicao")).toBeVisible();
       const cobertos = await page.evaluate(() =>
-        [...document.querySelectorAll("input[type=email]")]
-          .map((a) => {
+        [...document.querySelectorAll("h1, .selo")]
+          .filter((a) => {
             const r = a.getBoundingClientRect();
-            if (r.bottom <= 0 || r.top >= innerHeight) return null;
-            const x = r.left + r.width / 2;
-            const y = r.top + r.height / 2;
-            const topo = document.elementFromPoint(x, y);
-            return a.contains(topo) ? null : topo && topo.tagName;
+            return !a.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
           })
-          .filter(Boolean),
+          .map((a) => a.textContent),
       );
       expect(cobertos).toEqual([]);
-      const emViewport = await page
-        .locator("input[type=email]")
-        .first()
-        .evaluate((a) => a.getBoundingClientRect().top < innerHeight);
-      expect(emViewport).toBe(true);
     } finally {
       alvo.fechar();
     }
@@ -211,7 +185,7 @@ for (const [largura, altura] of [
 test("Recusar antes de o fbevents.js carregar não deixa PageView na fila", async ({
   page,
 }) => {
-  const alvo = await iniciar({ pixelId: ID, chave: CHAVE_TESTE });
+  const alvo = await iniciar({ pixelId: ID });
   let liberar;
   const portao = new Promise((r) => (liberar = r));
   await page.route(META, async (rota) => {
@@ -233,25 +207,6 @@ test("Recusar antes de o fbevents.js carregar não deixa PageView na fila", asyn
     liberar();
   } finally {
     liberar();
-    alvo.fechar();
-  }
-});
-
-test("depois de Recusar, o clique em Entrar não registra ClicouEntrar", async ({
-  page,
-}) => {
-  const { alvo } = await abrir(page);
-  try {
-    await page
-      .locator("#medicao")
-      .getByRole("button", { name: "Recusar", exact: true })
-      .click();
-    await page.locator("[data-entrar]").first().click();
-    expect(await chamadas(page)).not.toContainEqual([
-      "trackCustom",
-      "ClicouEntrar",
-    ]);
-  } finally {
     alvo.fechar();
   }
 });
@@ -291,7 +246,7 @@ test("rodapé declara o Pixel com ID e mantém o texto antigo sem ID", async ({
   } finally {
     com.alvo.fechar();
   }
-  const sem = await iniciar({ pixelId: "", chave: CHAVE_TESTE });
+  const sem = await iniciar({ pixelId: "" });
   try {
     await page.goto(sem.url, { waitUntil: "networkidle" });
     await expect(page.locator("footer")).toContainText(
@@ -315,16 +270,16 @@ test("política declara o Pixel e o servidor devolve 404 para caminho inexistent
       "Pixel da Meta",
       "_fbp",
       "PageView",
-      "ClicouEntrar",
       "Finalidade e base legal",
       "legítimo interesse",
       "Como recusar",
-      "Recusar medição",
+      "Recusar",
       "aba privativa",
     ]) {
       expect(texto).toContain(trecho);
     }
     expect(texto).not.toMatch(/não usa Pixel/);
+    expect(texto).not.toMatch(/ClicouEntrar|evento Lead/);
     expect((await page.request.get(alvo.url + "nao-existe")).status()).toBe(
       404,
     );
