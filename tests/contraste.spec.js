@@ -1,7 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { iniciar } = require("./servidor");
 
-const CHAVE_TESTE = "chave-de-teste-web3forms";
 
 // Contraste WCAG medido no navegador (AC 14): para todo texto visível do <main> e do <footer>, a cor vem de
 // getComputedStyle (com a opacidade dos ancestrais e o alfa da cor) e o fundo efetivo vem da cadeia de ancestrais:
@@ -148,27 +147,24 @@ async function medirPagina(page) {
   return page.evaluate(medir(), { itens, fundos });
 }
 
-for (const estado of ["fechado", "aberto"]) {
+for (const estado of ["publicado"]) {
   for (const largura of [360, 1280]) {
     test(`contraste de todo texto visível medido no navegador (${estado}, ${largura} px)`, async ({
       page,
     }) => {
-      const alvo = await iniciar(
-        estado === "aberto" ? { chave: CHAVE_TESTE } : {},
-      );
+      const alvo = await iniciar();
       try {
         await page.setViewportSize({ width: largura, height: 900 });
         await page.goto(alvo.url, { waitUntil: "networkidle" });
         const medidas = await medirPagina(page);
-        // cobertura: a medição alcança os textos do hero, do mosaico, dos passos, do Portão e do rodapé
+        // cobertura: a medição alcança os textos do hero, do mosaico e do rodapé
         const textos = medidas.map((m) => m.texto);
         for (const esperado of [
           "Aurora",
-          "Teste fechado no Android",
+          "Em breve para Android e iOS",
           "Cuide de você",
           "Meditação",
           "Diário",
-          "Entre na lista.",
           "Política de privacidade",
           "Esta página ",
         ]) {
@@ -177,14 +173,7 @@ for (const estado of ["fechado", "aberto"]) {
             `${estado} ${largura} mede "${esperado}"`,
           ).toBe(true);
         }
-        if (estado === "aberto")
-          expect(
-            textos.filter((t) => t === "Entrar na lista"),
-            "o CTA",
-          ).toHaveLength(1);
-        expect(medidas.length, "textos medidos").toBeGreaterThanOrEqual(
-          estado === "aberto" ? 30 : 27,
-        );
+        expect(medidas.length, "textos medidos").toBeGreaterThanOrEqual(19);
         const falhas = medidas
           .filter((m) => m.razao < m.minimo)
           .map((m) => `${m.texto}: ${m.razao.toFixed(2)}:1 < ${m.minimo}`);

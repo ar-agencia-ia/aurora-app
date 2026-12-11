@@ -14,12 +14,10 @@ test('sem terceiros nem cookie', async ({ page, context }) => {
   expect(await page.evaluate(() => document.cookie)).toBe('');
 });
 
-const CHAVE_TESTE = "chave-de-teste-web3forms";
 const EMAIL = 'contato@auroramanha.com.br';
 
-// Mede a landing nos dois estados do Portão: o CTA principal só existe no aberto.
-for (const estado of ['fechado', 'aberto']) {
-  const servir = () => iniciar(estado === 'aberto' ? { chave: CHAVE_TESTE } : {});
+for (const estado of ['publicado']) {
+  const servir = () => iniciar();
 
   test(`sem rolagem horizontal a 360 px (${estado})`, async ({ page }) => {
     const alvo = await servir();
@@ -50,9 +48,6 @@ for (const estado of ['fechado', 'aberto']) {
           }),
       );
       expect(alvos.length).toBeGreaterThan(0);
-      if (estado === 'aberto') {
-        expect(alvos.filter((a) => a.texto === 'Entrar na lista')).toHaveLength(1);
-      }
       for (const a of alvos) {
         expect(a.altura, `${a.texto} altura`).toBeGreaterThanOrEqual(48);
         expect(a.largura, `${a.texto} largura`).toBeGreaterThanOrEqual(48);
@@ -64,32 +59,19 @@ for (const estado of ['fechado', 'aberto']) {
 }
 
 test('composição da landing', async ({ page }) => {
-  const aberto = await iniciar({ chave: CHAVE_TESTE });
-  try {
-    await page.goto(aberto.url, { waitUntil: 'networkidle' });
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cuide de você antes que o dia comece.');
-    const praticas = await page.locator('#praticas .tile b').allTextContents();
-    expect(praticas).toEqual(['Meditação', 'Visualização', 'Leitura', 'Afirmações', 'Exercício', 'Diário']);
-    const passos = await page.locator('#passos ol > li strong').allTextContents();
-    expect(passos).toEqual([
-      'Entre na lista.',
-      'Receba o convite por e-mail.',
-      'Use o app e dê feedback por no mínimo 14 dias.',
-    ]);
-    // ordem das regiões: promessa com o formulário e o mosaico, passos, rodapé
-    const ordem = await page.evaluate(() => {
-      const seguinte = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-      const [promessa, praticasEl, passosEl, rodape, form] = ['#promessa', '#praticas', '#passos', 'footer', '#form-cadastro']
-        .map((q) => document.querySelector(q));
-      return [seguinte(promessa, passosEl), seguinte(praticasEl, passosEl), seguinte(passosEl, rodape), promessa.contains(form), seguinte(form, praticasEl)];
-    });
-    expect(ordem).toEqual([true, true, true, true, true]);
-  } finally {
-    aberto.fechar();
-  }
+  await page.goto(site.url, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cuide de você antes que o dia comece.');
+  const praticas = await page.locator('#praticas .tile b').allTextContents();
+  expect(praticas).toEqual(['Meditação', 'Visualização', 'Leitura', 'Afirmações', 'Exercício', 'Diário']);
+  // ordem das regiões: promessa com o mosaico, rodapé
+  const ordem = await page.evaluate(() => {
+    const [promessa, praticasEl, rodape] = ['#promessa', '#praticas', 'footer'].map((q) => document.querySelector(q));
+    return [Boolean(promessa.compareDocumentPosition(rodape) & Node.DOCUMENT_POSITION_FOLLOWING), promessa.contains(praticasEl)];
+  });
+  expect(ordem).toEqual([true, true]);
 });
 
-test('copy do canvas: selo, práticas e passos', async ({ page }) => {
+test('copy do canvas: selo e práticas', async ({ page }) => {
   const frases = [
     'Abra um espaço de calma antes da correria.',
     'Imagine com clareza como você quer viver o seu dia.',
@@ -98,33 +80,22 @@ test('copy do canvas: selo, práticas e passos', async ({ page }) => {
     'Mova o corpo e mantenha a constância.',
     'Coloque pensamentos e gratidão no papel.',
   ];
-  const textosPassos = [
-    'Você deixa o seu Gmail e confirma que usa Android.',
-    'Mandamos o link para instalar o app pela Google Play.',
-    'Use a rotina no seu dia a dia e envie o seu retorno durante todo o período do teste.',
-  ];
-  for (const estado of ['fechado', 'aberto']) {
-    const alvo = await iniciar(estado === 'aberto' ? { chave: CHAVE_TESTE } : {});
+  for (const estado of ['publicado']) {
+    const alvo = await iniciar();
     try {
       await page.goto(alvo.url, { waitUntil: 'networkidle' });
-      await expect(page.locator('header .selo'), estado).toHaveText('Teste fechado no Android');
+      await expect(page.locator('header .selo'), estado).toHaveText('Em breve para Android e iOS');
       // ordem do DOM: Meditação, Visualização, Leitura, Afirmações, Exercício, Diário
       expect(await page.locator('#praticas .tile span').allTextContents(), estado).toEqual(frases);
-      expect(await page.locator('#passos ol > li p').allTextContents(), estado).toEqual(textosPassos);
       // textos soltos do canvas VersaoC3.dc.html, literais (não derivados do index.html)
       await expect(page.locator('header .marca'), estado).toHaveText('Aurora');
       await expect(page.locator('#promessa p.lead'), estado).toHaveText(
-        'Estamos formando o grupo do teste fechado. Deixe o seu Gmail e receba o convite para instalar o app pela Google Play.',
-      );
-      await expect(page.locator('#passos .intro'), estado).toHaveText(
-        'O Aurora é um app de organização da rotina matinal: reúne seis práticas em um só lugar e mostra no Painel do dia o que você já fez e a sua sequência de dias. Antes de chegar à loja, o Google exige que o app seja testado por pessoas de verdade.',
+        'O Aurora é um app de organização da rotina matinal: reúne seis práticas em um só lugar e mostra no Painel do dia o que você já fez e a sua sequência de dias.',
       );
       await expect(page.locator('#praticas h2.sr'), estado).toHaveText('As seis práticas');
       await expect(page.locator('.nota-mosaico'), estado).toHaveText(
         'Você escolhe quais fazem parte da sua manhã, a ordem e quanto tempo dedicar a cada uma.',
       );
-      await expect(page.locator('#titulo-passos'), estado).toHaveText('Como funciona o teste');
-      expect(await page.locator('#passos .n').allTextContents(), estado).toEqual(['1', '2', '3']);
       const rodape = page.locator('footer p');
       await expect(rodape.nth(0), estado).toHaveText(
         'O Aurora não é o app oficial do Método Milagre da Manhã nem tem vínculo com o autor ou a editora.',
@@ -136,57 +107,26 @@ test('copy do canvas: selo, práticas e passos', async ({ page }) => {
       );
       await expect(rodape, estado).toHaveCount(3);
       await expect(page.locator('footer a[href^="mailto:"]'), estado).toHaveCount(0);
-      const fechado = page.locator('#portao-fechado');
-      const bloco = page.locator('#portao-aberto');
-      if (estado === 'aberto') {
-        await expect(bloco.locator('label.rotulo')).toHaveText('Seu Gmail');
-        await expect(bloco.locator('label.opcao span')).toHaveText([
-          'Uso um celular Android',
-          'Aceito participar do teste fechado por no mínimo 14 dias e que o Aurora use o meu Gmail só para esse convite.',
-          'Opcional: quero ser avisado quando o app for lançado.',
-        ]);
-        await expect(bloco.locator('form > p.apoio')).toHaveText(
-          'Só para Android. Política de privacidade',
-        );
-        await expect(fechado).toBeHidden();
-        await expect(bloco).toBeVisible();
-      } else {
-        await expect(fechado).toHaveText('As inscrições ainda não abriram. Volte em breve.');
-        await expect(fechado).toBeVisible();
-        await expect(page.locator('#cadastro p').nth(1)).toHaveText(`Dúvidas? Escreva para ${EMAIL}.`);
-        await expect(bloco).toBeHidden();
-      }
-      await expect(page.getByText('Pronto para ajudar?')).toHaveCount(0);
     } finally {
       alvo.fechar();
     }
   }
 });
 
-test('atributos e estrutura do canvas e e-mail de contato nos dois estados', async ({ page }) => {
+test('atributos e estrutura do canvas sem e-mail de contato', async ({ page }) => {
   const tiles = {
     Meditação: 'silencio', Visualização: 'visualizacao', Leitura: 'leitura',
     Afirmações: 'afirmacoes', Exercício: 'exercicio', Diário: 'diario',
   };
-  for (const estado of ['fechado', 'aberto']) {
-    const alvo = await iniciar(estado === 'aberto' ? { chave: CHAVE_TESTE } : {});
+  for (const estado of ['publicado']) {
+    const alvo = await iniciar();
     try {
       await page.goto(alvo.url, { waitUntil: 'networkidle' });
-      // e-mail de contato: texto e href literais só no bloco fechado (AC 30); o rodapé não tem e-mail
-      const email = page.locator('#cadastro a[href^="mailto:"]');
-      await expect(email, estado).toHaveCount(1);
-      await expect(email, estado).toHaveText(EMAIL);
-      await expect(email, estado).toHaveAttribute('href', `mailto:${EMAIL}`);
       await expect(page.locator('footer a[href^="mailto:"]'), estado).toHaveCount(0);
-      // o canvas fixa alt="" (decorativas) nas 7 imagens, lang pt-BR e aria-hidden nos numerais
+      // o canvas fixa alt="" (decorativas) nas 7 imagens e lang pt-BR
       await expect(page.locator('img'), estado).toHaveCount(7);
       for (const img of await page.locator('img').all()) await expect(img, estado).toHaveAttribute('alt', '');
       await expect(page.locator('html'), estado).toHaveAttribute('lang', 'pt-BR');
-      await expect(page.locator('#passos .n'), estado).toHaveCount(3);
-      for (const n of await page.locator('#passos .n').all()) await expect(n, estado).toHaveAttribute('aria-hidden', 'true');
-      // h2 dos passos e <strong> do teste fechado
-      await expect(page.getByRole('heading', { level: 2, name: 'Como funciona o teste', exact: true }), estado).toHaveCount(1);
-      await expect(page.locator('#promessa p.lead strong'), estado).toHaveText('teste fechado');
       // a imagem certa em cada tile
       for (const [nome, arquivo] of Object.entries(tiles)) {
         const tile = page.locator('#praticas .tile').filter({ has: page.locator('b', { hasText: new RegExp(`^${nome}$`) }) });
@@ -199,11 +139,6 @@ test('atributos e estrutura do canvas e e-mail de contato nos dois estados', asy
       await expect(page.locator('footer').getByRole('link', { name: 'Política de privacidade', exact: true }), estado).toHaveCount(1);
       // só do index.html (O6): aria-labelledby das regiões e o <noscript> do bloco fechado
       await expect(page.locator('#promessa'), estado).toHaveAttribute('aria-labelledby', 'titulo');
-      await expect(page.locator('#passos'), estado).toHaveAttribute('aria-labelledby', 'titulo-passos');
-      // com JavaScript ativo o navegador trata o <noscript> como texto cru, então lê-se o textContent
-      expect(await page.locator('#cadastro noscript').evaluate((el) => el.textContent), estado).toContain(
-        'Se as inscrições já tiverem aberto, o formulário só aparece com o JavaScript ativo.',
-      );
     } finally {
       alvo.fechar();
     }
@@ -213,22 +148,22 @@ test('atributos e estrutura do canvas e e-mail de contato nos dois estados', asy
 test('estrutura semântica, arranjo do hero e head nos dois estados', async ({ page }) => {
   const metas = {
     'meta[name="viewport"]': 'width=device-width, initial-scale=1',
-    'meta[name="description"]': 'Cuide de você antes que o dia comece. Ajude a testar o Aurora, um app Android de rotina matinal com seis práticas. Teste fechado de 14 dias.',
+    'meta[name="description"]': 'Cuide de você antes que o dia comece. Aurora, um app de rotina matinal com seis práticas. Em breve para Android e iOS.',
     'meta[name="theme-color"]': '#F8F9FF',
     'meta[property="og:type"]': 'website',
     'meta[property="og:locale"]': 'pt_BR',
-    'meta[property="og:title"]': 'Aurora — teste fechado no Android',
-    'meta[property="og:description"]': 'Cuide de você antes que o dia comece. Ajude a testar o Aurora, um app Android de rotina matinal com seis práticas.',
+    'meta[property="og:title"]': 'Aurora — em breve para Android e iOS',
+    'meta[property="og:description"]': 'Cuide de você antes que o dia comece. Aurora, um app de rotina matinal com seis práticas. Em breve para Android e iOS.',
     'meta[property="og:image"]': 'https://auroramanha.com.br/og.png',
     'meta[property="og:image:width"]': '1200',
     'meta[property="og:image:height"]': '630',
   };
-  for (const estado of ['fechado', 'aberto']) {
-    const alvo = await iniciar(estado === 'aberto' ? { chave: CHAVE_TESTE } : {});
+  for (const estado of ['publicado']) {
+    const alvo = await iniciar();
     try {
       await page.goto(alvo.url, { waitUntil: 'networkidle' });
       // head: viewport (sem ele o celular do anúncio renderiza a 980 px), título e pré-visualização do anúncio
-      await expect(page, estado).toHaveTitle('Aurora — teste fechado no Android');
+      await expect(page, estado).toHaveTitle('Aurora — em breve para Android e iOS');
       for (const [seletor, valor] of Object.entries(metas)) {
         await expect(page.locator(seletor), `${estado} ${seletor}`).toHaveCount(1);
         await expect(page.locator(seletor), `${estado} ${seletor}`).toHaveAttribute('content', valor);
@@ -241,36 +176,21 @@ test('estrutura semântica, arranjo do hero e head nos dois estados', async ({ p
         expect((await page.request.get(`${alvo.url}fonts/${fonte}.woff2`)).status(), `${estado} ${fonte}`).toBe(200);
       }
 
-      // <main> com hero, mosaico, passos e banda; <footer> fora dele
+      // <main> com hero e mosaico; <footer> fora dele
       const main = page.getByRole('main');
       await expect(main, estado).toHaveCount(1);
-      for (const q of ['.hero', '#promessa', '#praticas', '#passos']) {
+      for (const q of ['.hero', '#promessa', '#praticas']) {
         await expect(main.locator(q), `${estado} ${q} dentro do main`).toHaveCount(1);
       }
       await expect(page.getByRole('contentinfo'), estado).toHaveCount(1);
       await expect(main.locator('footer'), estado).toHaveCount(0);
       expect(await page.locator('footer').evaluate((f) => f.parentElement.tagName), estado).toBe('BODY');
-      // passos: <section> com nome acessível, <ol> de 3 itens
-      expect(await page.locator('#passos').evaluate((e) => e.tagName), estado).toBe('SECTION');
-      await expect(page.getByRole('region', { name: 'Como funciona o teste', exact: true }), estado).toHaveCount(1);
-      await expect(page.locator('#passos').getByRole('list'), estado).toHaveCount(1);
-      await expect(page.locator('#passos').getByRole('listitem'), estado).toHaveCount(3);
       // mosaico: 2 listas e 6 <li class="tile">
       const tiles = page.locator('#praticas .tile');
       await expect(tiles, estado).toHaveCount(6);
       expect(await tiles.evaluateAll((els) => els.map((e) => e.tagName)), estado).toEqual(Array(6).fill('LI'));
       await expect(page.locator('#praticas').getByRole('list'), estado).toHaveCount(2);
       await expect(page.locator('#praticas').getByRole('listitem'), estado).toHaveCount(6);
-
-      // coluna do hero: h1, lead, depois o Portão (fechado e aberto)
-      const ordem = await page.evaluate(() => {
-        const els = ['#promessa h1', '#promessa p.lead', '#cadastro', '#portao-aberto'].map((q) => document.querySelector(q));
-        return els.slice(1).map((el, i) => Boolean(els[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
-      });
-      expect(ordem, estado).toEqual([true, true, true]);
-      const lead = await page.locator('#promessa p.lead').boundingBox();
-      const portao = await page.locator(estado === 'aberto' ? '#portao-aberto' : '#cadastro').boundingBox();
-      expect(portao.y, `${estado} Portão abaixo do lead`).toBeGreaterThanOrEqual(lead.y + lead.height);
 
       // nota do mosaico dentro de #praticas, depois do mosaico
       await expect(page.locator('.nota-mosaico'), estado).toHaveCount(1);
@@ -305,7 +225,7 @@ test('disposição a 1280 px: título centralizado, seis práticas numa fileira 
     expect(b, seletor).not.toBeNull();
     return b;
   };
-  // hero em coluna única: o mosaico fica abaixo do título e do formulário
+  // hero em coluna única: o mosaico fica abaixo do título e do parágrafo
   const titulo = await caixa('#promessa h1');
   const mosaico = await caixa('.mosaico');
   expect(titulo.y + titulo.height, 'mosaico abaixo do texto').toBeLessThanOrEqual(mosaico.y);
@@ -322,31 +242,6 @@ test('disposição a 1280 px: título centralizado, seis práticas numa fileira 
   expect([...tiles].sort((a, b) => a.x - b.x).map((t) => t.nome)).toEqual([
     'Meditação', 'Afirmações', 'Visualização', 'Exercício', 'Leitura', 'Diário',
   ]);
-  // passos: 3 colunas na mesma linha
-  const passos = [];
-  for (const el of await page.locator('#passos ol > li').all()) passos.push(await el.boundingBox());
-  expect(passos, 'passos').toHaveLength(3);
-  expect(new Set(passos.map((b) => arred(b.x))).size, 'passos em 3 colunas').toBe(3);
-  expect(Math.max(...passos.map((b) => b.y)) - Math.min(...passos.map((b) => b.y)), 'passos na mesma linha').toBeLessThan(2);
-});
-
-test('abrir o Portão mostra o formulário Entrar na lista e esconde o aviso de fechado', async ({ page }) => {
-  const aberto = await iniciar({ chave: CHAVE_TESTE });
-  try {
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto(aberto.url, { waitUntil: 'networkidle' });
-    await expect(page.getByRole('button', { name: 'Entrar na lista' })).toBeVisible();
-    await expect(page.getByLabel('Seu Gmail')).toBeVisible();
-    await expect(page.getByLabel('Seu Gmail')).toHaveAttribute('type', 'email');
-    await expect(page.getByLabel('Seu Gmail')).toHaveAttribute('placeholder', 'nome@gmail.com');
-    await expect(page.getByText('As inscrições ainda não abriram.')).toBeHidden();
-    // sem link para o Google Forms
-    await expect(page.locator('a[href*="docs.google.com/forms"]')).toHaveCount(0);
-    const alvo = await page.getByRole('button', { name: 'Entrar na lista' }).boundingBox();
-    expect(alvo.height).toBeGreaterThanOrEqual(48);
-  } finally {
-    aberto.fechar();
-  }
 });
 
 test('rodapé aponta para a política no próprio domínio, igual à fonte e sem terceiros', async ({ page }) => {
@@ -363,18 +258,14 @@ test('rodapé aponta para a política no próprio domínio, igual à fonte e sem
 });
 // AC 13 (sem depoimento, estrelas nem contagem de usuários) por mundo fechado: todo o texto visível da página
 // é exatamente a lista do canvas VersaoC3.dc.html (sha256 0e6b8221...) mais as divergências de propósito do C33
-// (e-mail contato@auroramanha.com.br no lugar do Gmail, texto genérico de cookies no rodapé, <noscript> fora da tela).
-// Texto acrescentado em qualquer ponto (antes de </main>, nos passos, na banda, no rodapé) muda a lista e falha.
+// (texto genérico de cookies no rodapé). Texto acrescentado em qualquer ponto muda a lista e falha.
 test("mundo fechado: o texto visível é só o do canvas e não há depoimento, citação nem figura", async ({
   page,
 }) => {
   const marca = [
     "Aurora",
-    "Teste fechado no Android",
+    "Em breve para Android e iOS",
     "Cuide de você antes que o dia comece.",
-  ];
-  const hero = [
-    "Estamos formando o grupo do teste fechado. Deixe o seu Gmail e receba o convite para instalar o app pela Google Play.",
   ];
   const meio = [
     "As seis práticas",
@@ -391,17 +282,6 @@ test("mundo fechado: o texto visível é só o do canvas e não há depoimento, 
     "Diário",
     "Coloque pensamentos e gratidão no papel.",
     "Você escolhe quais fazem parte da sua manhã, a ordem e quanto tempo dedicar a cada uma.",
-    "Como funciona o teste",
-    "O Aurora é um app de organização da rotina matinal: reúne seis práticas em um só lugar e mostra no Painel do dia o que você já fez e a sua sequência de dias. Antes de chegar à loja, o Google exige que o app seja testado por pessoas de verdade.",
-    "1",
-    "Entre na lista.",
-    "Você deixa o seu Gmail e confirma que usa Android.",
-    "2",
-    "Receba o convite por e-mail.",
-    "Mandamos o link para instalar o app pela Google Play.",
-    "3",
-    "Use o app e dê feedback por no mínimo 14 dias.",
-    "Use a rotina no seu dia a dia e envie o seu retorno durante todo o período do teste.",
   ];
   const rodape = [
     "Política de privacidade",
@@ -409,32 +289,14 @@ test("mundo fechado: o texto visível é só o do canvas e não há depoimento, 
     "O Aurora não substitui orientação médica ou psicológica.",
     "Esta página não usa cookies nem rastreadores. Os detalhes estão na política de privacidade.",
   ];
-  const esperado = {
-    fechado: [
-      ...marca,
-      ...hero,
-      "As inscrições ainda não abriram. Volte em breve.",
-      `Dúvidas? Escreva para ${EMAIL}.`,
-      ...meio,
-      ...rodape,
-    ],
-    aberto: [
-      ...marca,
-      ...hero,
-      "Seu Gmail",
-      "Uso um celular Android",
-      "Aceito participar do teste fechado por no mínimo 14 dias e que o Aurora use o meu Gmail só para esse convite.",
-      "Opcional: quero ser avisado quando o app for lançado.",
-      "Entrar na lista",
-      "Só para Android. Política de privacidade",
-      ...meio,
-      ...rodape,
-    ],
-  };
-  for (const estado of ["fechado", "aberto"]) {
-    const alvo = await iniciar(
-      estado === "aberto" ? { chave: CHAVE_TESTE } : {},
-    );
+  const esperado = [
+    ...marca,
+    "O Aurora é um app de organização da rotina matinal: reúne seis práticas em um só lugar e mostra no Painel do dia o que você já fez e a sua sequência de dias.",
+    ...meio,
+    ...rodape,
+  ];
+  for (const estado of ['publicado']) {
+    const alvo = await iniciar();
     try {
       for (const largura of [360, 1280]) {
         await page.setViewportSize({ width: largura, height: 900 });
@@ -445,7 +307,7 @@ test("mundo fechado: o texto visível é só o do canvas e não há depoimento, 
             .map((l) => l.trim())
             .filter(Boolean),
         );
-        expect(linhas, `${estado} ${largura} px`).toEqual(esperado[estado]);
+        expect(linhas, `${estado} ${largura} px`).toEqual(esperado);
         // marcação de depoimento, citação, figura ou avaliação estruturada: contagem 0
         await expect(
           page.locator(
@@ -481,12 +343,7 @@ test("mundo fechado: o texto visível é só o do canvas e não há depoimento, 
           return achados;
         });
         expect(gerados, `${estado} ${largura} px: texto gerado por pseudo-elemento ou marcador`).toEqual([]);
-        if (estado === "fechado") {
-          for (const campo of await page.locator("input, textarea, select, [placeholder]").all()) {
-            await expect(campo, `${estado} ${largura} px`).toBeHidden();
-          }
-          await expect(page.locator("#form-cadastro"), `${estado} ${largura} px`).toBeHidden();
-        }
+        await expect(page.locator("form, input, textarea, select, [placeholder]"), `${estado} ${largura} px`).toHaveCount(0);
       }
     } finally {
       alvo.fechar();
@@ -495,13 +352,11 @@ test("mundo fechado: o texto visível é só o do canvas e não há depoimento, 
 });
 
 // O13/O11: foco, hover, sublinhado, tag das seções, charset, forma e tipografia que o canvas desenha
-test("interação, forma e tipografia do canvas nos dois estados", async ({
+test("interação, forma e tipografia do canvas", async ({
   page,
 }) => {
-  for (const estado of ["fechado", "aberto"]) {
-    const alvo = await iniciar(
-      estado === "aberto" ? { chave: CHAVE_TESTE } : {},
-    );
+  for (const estado of ['publicado']) {
+    const alvo = await iniciar();
     try {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.goto(alvo.url, { waitUntil: "networkidle" });
@@ -511,7 +366,7 @@ test("interação, forma e tipografia do canvas nos dois estados", async ({
         "charset",
         /^utf-8$/i,
       );
-      for (const id of ["#promessa", "#passos"]) {
+      for (const id of ["#promessa"]) {
         expect(
           await page.locator(id).evaluate((e) => e.tagName),
           `${estado} ${id}`,
@@ -544,30 +399,16 @@ test("interação, forma e tipografia do canvas nos dois estados", async ({
           estado,
         ).toContain("underline");
       }
-      // CTA: botão de envio, hover muda o fundo
-      if (estado === "aberto") {
-        await expect(page.locator("button.cta"), estado).toHaveCount(1);
-        const cta = page.locator("button.cta").first();
-        const antes = await cta.evaluate(
-          (e) => getComputedStyle(e).backgroundColor,
-        );
-        await cta.hover();
-        expect(
-          await cta.evaluate((e) => getComputedStyle(e).backgroundColor),
-          `${estado} hover do CTA`,
-        ).not.toBe(antes);
-      }
-      // tipografia: Roboto sem serifa; tamanhos mínimos de h1, h2, corpo, rodapé e numerais dos passos
+      // tipografia: Roboto sem serifa; tamanhos mínimos de h1, h2, corpo, rodapé
       const tipo = await page.evaluate(() => {
         const px = (q) =>
           parseFloat(getComputedStyle(document.querySelector(q)).fontSize);
         return {
           familia: getComputedStyle(document.body).fontFamily,
           h1: px("h1"),
-          h2: px("#titulo-passos"),
+          h2: px("#praticas h2"),
           corpo: px("p.lead"),
           apoio: px("footer p"),
-          numeral: px("#passos .n"),
         };
       });
       expect(tipo.familia, estado).toMatch(/^Roboto/);
@@ -575,16 +416,7 @@ test("interação, forma e tipografia do canvas nos dois estados", async ({
       expect(tipo.h2, `${estado} h2`).toBeGreaterThanOrEqual(24);
       expect(tipo.corpo, `${estado} corpo`).toBeGreaterThanOrEqual(16);
       expect(tipo.apoio, `${estado} rodapé`).toBeGreaterThanOrEqual(14);
-      expect(tipo.numeral, `${estado} numerais`).toBeGreaterThanOrEqual(48);
-      // forma: faixa dos passos e banda com fundo; tiles com raio, imagem 1:1; mosaico em 2 colunas a 360 px (O11)
-      for (const id of ["#passos"]) {
-        expect(
-          await page
-            .locator(id)
-            .evaluate((e) => getComputedStyle(e).backgroundColor),
-          `${estado} fundo ${id}`,
-        ).not.toBe("rgba(0, 0, 0, 0)");
-      }
+            // forma: tiles com raio, imagem 1:1; mosaico em 2 colunas a 360 px (O11)
       for (const tile of await page.locator(".tile").all()) {
         expect(
           await tile.evaluate((e) =>
@@ -626,7 +458,7 @@ test("a 1600 px: sem deslocamento no mosaico e .miolo com largura máxima", asyn
     Math.round((await y(".t-leitura")) - (await y(".t-exercicio"))),
     "Leitura sem deslocamento",
   ).toBe(0);
-  for (const q of ["#promessa", "#passos .miolo", "footer"]) {
+  for (const q of ["#promessa", "footer"]) {
     expect(
       (await page.locator(q).first().boundingBox()).width,
       `${q} limitado`,
