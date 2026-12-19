@@ -16,39 +16,42 @@ p,li{margin:.5rem 0}.mut{color:var(--mut)}
 <body>
 <main>
 <h1>Política de privacidade do Aurora</h1>
-<p class="mut">Última atualização: 11 de dezembro de 2026</p>
-<p>O Aurora é um aplicativo Android de práticas diárias (meditação, afirmações, leitura, diário, exercício e visualização). Este documento explica quais dados o app trata, para quê, e como você exerce seus direitos. Responsável: Alexandre Leobons Souza.</p>
+<p class="mut">Última atualização: 17 de dezembro de 2026</p>
+<p>O Aurora é um aplicativo de práticas diárias para Android, iPhone e iPad (meditação, afirmações, leitura, diário, exercício e visualização). Este documento explica quais dados o app trata, para quê, e como você exerce seus direitos. Responsável: Alexandre Leobons Souza.</p>
 
 <h2>1. Dados que ficam no seu aparelho</h2>
-<p>Suas práticas, notas, entradas de diário, afirmações, leituras, exercícios, o propósito pessoal que você escreve no Perfil e configurações ficam salvas no aparelho, cifradas. Sem criar conta, nada disso sai do aparelho.</p>
+<p>Suas práticas, notas, entradas de diário, afirmações, leituras, exercícios, o propósito pessoal que você escreve no Perfil e configurações ficam salvas no aparelho, cifradas. Entrar numa conta não muda onde eles ficam: continuam salvos no aparelho e só saem dele nas situações descritas nas seções abaixo (sincronização Premium e recursos de IA).</p>
 
 <h2>2. Conta e login</h2>
-<p>Se você entrar com o Google, tratamos seu identificador de conta, nome, e-mail e foto, fornecidos pelo Google, para autenticar você e identificar sua assinatura e seus créditos. Esses dados ficam no nosso backend (Supabase).</p>
-<p><strong>Aceite desta política:</strong> ao entrar com o Google, pedimos que você aceite esta política. Para provar o aceite, guardamos no nosso backend (Supabase) o identificador da sua conta, a versão da política aceita (a data da "Última atualização") e o instante do aceite. Guardamos esse registro até você excluir a conta. Se você não aceitar, continua usando o app no aparelho, sem conta e sem sincronizar.</p>
+<p>No Android, o acesso ao app exige entrar com o Google. No iPhone e no iPad, a conta é opcional, e você pode entrar com o Google ou com a Apple. Tratamos o identificador de conta, o nome, o e-mail e a foto que o provedor fornecer, para autenticar você e identificar sua assinatura e seus créditos. A Apple não fornece foto, e deixa você ocultar o e-mail: nesse caso recebemos um endereço de encaminhamento criado por ela. Você pode conectar os dois logins à mesma conta no Perfil, e então guardamos os dois identificadores. Esses dados ficam no nosso backend (Supabase).</p>
+<p><strong>Aceite desta política:</strong> ao entrar na sua conta, pedimos que você aceite esta política. Para provar o aceite, guardamos no nosso backend (Supabase) o identificador da sua conta, a versão da política aceita (a data da "Última atualização") e o instante do aceite. Guardamos esse registro até você excluir a conta. Se você não aceitar esta política, não é possível entrar no Aurora no Android; no iPhone e no iPad, você continua usando o app no aparelho, sem conta e sem sincronizar. No Android, depois do primeiro acesso, você continua usando suas práticas no aparelho mesmo sem internet.</p>
 
 <h2>3. Sincronização entre aparelhos (Premium)</h2>
 <p>Se você é assinante Premium, suas práticas e seus textos sincronizam com o nosso backend para aparecerem nos aparelhos da sua própria conta. Isso inclui o texto da Âncora de uma Visualização (sua meta pessoal), as entradas do diário e o seu propósito pessoal (o texto livre e opcional que você escreve no Perfil). Só você tem acesso; nunca são compartilhados com outros usuários. Ao excluir uma entrada do diário, o título e o texto também são apagados do nosso servidor.</p>
 
 <h2>4. Recursos de IA</h2>
 <p>Ao usar "Gerar com IA", o texto que você fornece é enviado a um provedor de modelos de linguagem (OpenRouter) para gerar a resposta. Na geração de compromissos, isso inclui o motivo e as ações que você preenche, campos opcionais enviados ao provedor de IA apenas com o seu consentimento, pedido antes do primeiro envio; se você não consentir ou deixar os campos em branco, nada disso é enviado. Pedimos ao provedor retenção zero de dados e que não use o conteúdo para treinamento.</p>
+<p><strong>Consentimento:</strong> nas gerações por IA de Afirmações e do Diário, e ao enviar o seu propósito pessoal ao parceiro de rotina, o app pede o seu consentimento (botão "Aceito") antes do primeiro envio. Sem ele, o texto não é enviado.</p>
 <p>Para medir a qualidade das gerações, enviamos ao Langfuse (Estados Unidos) apenas metadados de uso (operação, versão do critério, modelo, tempo, tokens, custo, identificador da geração no provedor de IA e resultado), ligados a um identificador anônimo da conta. Se você ligar "Compartilhar textos da IA para melhoria" no Perfil, o Langfuse também recebe o texto que você fornece e a resposta da IA. Você pode desligar quando quiser, mas o que já foi enviado pode continuar no Langfuse mesmo depois de desligar ou de excluir a conta.</p>
 
-<h2>5. Health Connect (exercício)</h2>
-<p>Durante uma sessão de exercício, o app lê passos, distância, calorias ativas e frequência cardíaca do Health Connect, só entre o início e o fim da sessão. As métricas ficam salvas junto com a sessão, no aparelho, cifradas. Se você é assinante Premium, elas sincronizam com o nosso backend, só para os aparelhos da sua própria conta (seção 3). O Aurora nunca escreve dados no Health Connect e nunca envia suas métricas de saúde para serviços de análise ou publicidade de terceiros. Você pode revogar a permissão em Configurações do Android &gt; Apps &gt; Aurora &gt; Permissões, ou em Health Connect &gt; Apps com acesso.</p>
+<h2>5. Health Connect e app Saúde (exercício)</h2>
+<p>Durante uma sessão de exercício, o app lê passos, distância, calorias ativas e frequência cardíaca do Health Connect (Android) ou do app Saúde (iPhone), só entre o início e o fim da sessão. As métricas ficam salvas junto com a sessão, no aparelho, cifradas. Se você é assinante Premium, elas sincronizam com o nosso backend, só para os aparelhos da sua própria conta (seção 3). O Aurora nunca escreve dados no Health Connect nem no app Saúde e nunca envia suas métricas de saúde para serviços de análise ou publicidade de terceiros. Você pode revogar a permissão em Configurações do Android &gt; Apps &gt; Aurora &gt; Permissões, ou em Health Connect &gt; Apps com acesso. No iPhone, em Ajustes &gt; Saúde &gt; Acesso a Dados e Dispositivos &gt; Aurora.</p>
+<p>No iPhone o Aurora lê o app Saúde (HealthKit) só com a sua permissão e nunca grava nele. A Apple não informa ao app se você negou a leitura: sem permissão, a sessão fica sem métricas. Em aparelhos sem o app Saúde, as métricas não aparecem.</p>
 
 <h2>6. Relatórios de erro e uso</h2>
 <p>Usamos o Sentry para receber relatórios de falha, com remoção de dados sensíveis antes do envio, e o PostHog para liberar funcionalidades de forma gradual (sinalizadores de funcionalidade). Esses serviços recebem dados técnicos do app e do aparelho, e um identificador de conta, não o conteúdo das suas práticas.</p>
 
 <h2>7. Compras</h2>
-<p>Assinaturas e créditos avulsos são processados pelo Google Play. Não recebemos os dados do seu cartão. Recebemos do Google Play a confirmação da compra para liberar o benefício.</p>
+<p>No Android, assinaturas e créditos avulsos são processados pelo Google Play. Não recebemos os dados do seu cartão. Recebemos do Google Play a confirmação da compra para liberar o benefício. No iPhone e no iPad o app ainda não vende nada; quem tem Premium por compra feita no Android usa o benefício ao entrar na mesma conta.</p>
 <h3 id="reembolso">Cancelamento e reembolso</h3>
+<p>As regras abaixo valem para compras feitas pelo Google Play. Quando a venda pela Apple estiver disponível, o reembolso de uma compra feita na App Store é pedido à Apple (reportaproblem.apple.com) e decidido por ela.</p>
 <p><strong>Em até 7 dias:</strong> você pode pedir o reembolso em até 7 dias corridos depois de cada cobrança (compra do Premium, compra de crédito avulso ou renovação). Devolvemos o valor pago menos o abatimento de uso de IA: os créditos de IA que você usou desde a cobrança × R$ 0,49. O reembolso nunca fica abaixo de zero.</p>
 <p><strong>Depois de 7 dias:</strong> o cancelamento mantém o acesso até o fim do ciclo já pago, sem devolução proporcional.</p>
 <p><strong>Como pedir:</strong> escreva para <a href="mailto:contato@auroramanha.com.br">contato@auroramanha.com.br</a> pelo e-mail da sua conta Aurora.</p>
 <p><strong>O que acontece com o reembolso:</strong> se o reembolso é de uma assinatura, o Premium termina na hora e os créditos do plano que sobraram são zerados; os créditos avulsos já comprados continuam e os seus dados ficam intactos. Se o reembolso é de um crédito avulso, os créditos daquela compra saem do seu saldo.</p>
 
 <h2>8. Publicidade</h2>
-<p>O app Aurora não exibe anúncios, não usa ID de publicidade e não vende seus dados.</p>
+<p>O app Aurora não exibe anúncios, não usa ID de publicidade (nem o IDFA da Apple), não pede permissão de rastreamento e não vende seus dados.</p>
 <p>Os anúncios do Aurora são comprados por nós no Meta (Instagram e Facebook), fora do app. A página auroramanha.com.br usa o Pixel da Meta para medir esses anúncios (seção 9).</p>
 
 <h2>9. Recrutamento de testadores</h2>
@@ -76,7 +79,7 @@ p,li{margin:.5rem 0}.mut{color:var(--mut)}
 <li>No app, abra Perfil &gt; Excluir conta e confirme.</li>
 <li>Se você não tem mais o app instalado, escreva para <a href="mailto:contato@auroramanha.com.br">contato@auroramanha.com.br</a> com o assunto "Excluir conta Aurora", a partir do e-mail da conta. Respondemos e apagamos os dados em até 30 dias.</li>
 </ol>
-<p><strong>O que é apagado:</strong> sua conta e tudo associado a ela no nosso backend (Supabase): dados de login (nome, e-mail, foto, identificador), práticas, afirmações, leituras, diário, propósito pessoal, exercícios (inclusive as métricas do Health Connect sincronizadas), configurações, assinatura, créditos e histórico de compras e o registro do aceite desta política. A exclusão é imediata e definitiva. Os dados guardados no aparelho também são apagados. Se você tem assinatura ativa, ela é cancelada no Google Play antes da exclusão para não haver novas cobranças; se o cancelamento falhar, a exclusão é interrompida e você pode tentar de novo.</p>
+<p><strong>O que é apagado:</strong> sua conta e tudo associado a ela no nosso backend (Supabase): dados de login (nome, e-mail, foto, identificador), práticas, afirmações, leituras, diário, propósito pessoal, exercícios (inclusive as métricas do Health Connect sincronizadas), configurações, assinatura, créditos e histórico de compras e o registro do aceite desta política. A exclusão é imediata e definitiva. Se a conta usa o login da Apple e você excluir pelo iPhone ou iPad, também pedimos à Apple que revogue o acesso do Aurora; se isso não der certo, remova o Aurora nos ajustes do seu Apple ID. Os dados guardados no aparelho também são apagados. Se você tem assinatura ativa, ela é cancelada no Google Play antes da exclusão para não haver novas cobranças; se o cancelamento falhar, a exclusão é interrompida e você pode tentar de novo.</p>
 <p><strong>O que pode permanecer, e por quanto tempo:</strong></p>
 <ul>
 <li>Textos enviados ao Langfuse, apenas se você tinha ligado "Compartilhar textos da IA para melhoria": ficam lá até você pedir a remoção pelo e-mail acima (seção 4). Os metadados de uso do Langfuse não contêm o conteúdo dos seus textos.</li>
