@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-utPt2FJ5QxO8EiIZYShVVtPYTv8qhPwngMrJcmDzjv4=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js; connect-src https://kpvhrpyvmzqzhmoalxkt.supabase.co; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Autorizar assistente · Aurora</title>
+<style>
+  :root { color-scheme: light; --fundo: #fffaf5; --texto: #2b2430; --suave: #6b6372; --primaria: #7a3fb0; --borda: #ddd3e4; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--fundo); color: var(--texto); }
+  main { max-width: 28rem; margin: 0 auto; padding: 2rem 1rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+  .cartao { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+  ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+  .suave { color: var(--suave); font-size: .9rem; }
+  .destino { border: 2px solid var(--primaria); border-radius: 8px; padding: .5rem .75rem; margin: .75rem 0; word-break: break-all; }
+  .destino strong { display: block; font-size: 1.15rem; }
+  .selo { display: inline-block; font-size: .85rem; font-weight: 600; padding: .1rem .6rem; border-radius: 12px; border: 1px solid #b4540a; color: #8a3f05; background: #fff3e6; }
+  button { font: inherit; min-height: 44px; padding: 0 1.25rem; border-radius: 22px; border: 1px solid var(--primaria); background: #fff; color: var(--primaria); cursor: pointer; }
+  button.principal { background: var(--primaria); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .acoes { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
+  input { font: inherit; min-height: 44px; width: 100%; box-sizing: border-box; margin: .25rem 0 .75rem; padding: 0 .75rem; border: 1px solid var(--borda); border-radius: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Autorizar assistente</h1>
+  <p id="aviso" role="status">Carregando…</p>
+
+  <section id="entrar" hidden>
+    <p>Entre na sua conta Aurora para continuar.</p>
+    <label>E-mail <input id="email" type="email" autocomplete="username"></label>
+    <label>Senha <input id="senha" type="password" autocomplete="current-password"></label>
+    <div class="acoes">
+      <button id="btn-entrar" class="principal" type="button">Entrar</button>
+      <button id="btn-google" type="button">Entrar com Google</button>
+    </div>
+  </section>
+
+  <section id="consentimento" hidden>
+    <div class="cartao">
+      <p><strong id="cliente"></strong> <span id="selo" class="selo" hidden>não verificado</span></p>
+      <p>quer consultar, só para leitura, estas práticas da sua conta:</p>
+      <ul id="praticas"></ul>
+      <div class="destino">Ao permitir, você volta para<strong id="destino"></strong></div>
+      <p class="suave">O nome do assistente foi informado por ele mesmo e a Aurora não o verificou: confira o endereço acima antes de permitir. Você pode revogar o acesso no app quando quiser.</p>
+    </div>
+    <div class="acoes">
+      <button id="btn-permitir" class="principal" type="button">Permitir</button>
+      <button id="btn-cancelar" type="button">Cancelar</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+<script>
+// Página de consentimento do MCP Premium (#1697). Estática: sem build, sem
+// log de code/token/scope. Chaves públicas do projeto (a publicável não é segredo).
+(function () {
+  "use strict";
+  var SUPABASE_URL = "https://kpvhrpyvmzqzhmoalxkt.supabase.co";
+  var CHAVE_PUBLICAVEL = "sb_publishable_haXgsy1euE6FF85BiZJblw_pFrRBKkB";
+  var FN = SUPABASE_URL + "/functions/v1/mcp-autorizacao";
+  var PRATICAS = {
+    painel: "Painel do dia", sequencia: "Sequência", diario: "Diário (só datas e contagens)",
+    leitura: "Leitura (só números)", afirmacoes: "Afirmações (só números)",
+    visualizacao: "Visualização (só números)", exercicio: "Exercício (só números)",
+    silencio: "Silêncio (só números)"
+  };
+  var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  var CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
+  var $ = function (id) { return document.getElementById(id); };
+  var sb = null, pedido = null, nomeCliente = "", verificado = false;
+
+  function aviso(texto) { $("aviso").textContent = texto; $("aviso").hidden = !texto; }
+  function so(secao) {
+    $("entrar").hidden = secao !== "entrar";
+    $("consentimento").hidden = secao !== "consentimento";
+  }
+  function erro(texto) { so(""); aviso(texto); }
+
+  // Clickjacking: o GitHub Pages não deixa mandar `frame-ancestors`/`X-Frame-Options`
+  // e `frame-ancestors` em <meta> é ignorado. Defesa possível: só funcionar no topo.
+  if (window.top !== window.self) {
+    document.body.textContent = "Abra esta página direto no navegador.";
+    return;
+  }
+
+  function lerPedido() {
+    var q = new URLSearchParams(location.search);
+    var escopos = (q.get("scope") || "").split(" ").filter(Boolean);
+    var p = {
+      clientId: q.get("client_id") || "", redirectUri: q.get("redirect_uri") || "",
+      escopos: escopos, challenge: q.get("code_challenge") || "", state: q.get("state") || ""
+    };
+    var ok = UUID.test(p.clientId) && p.redirectUri && CHALLENGE.test(p.challenge) &&
+      escopos.length > 0 && escopos.every(function (e) { return Object.prototype.hasOwnProperty.call(PRATICAS, e); });
+    return ok ? p : null;
+  }
+
+  function voltar(params) {
+    var u = new URL(pedido.redirectUri);
+    Object.keys(params).forEach(function (k) { u.searchParams.set(k, params[k]); });
+    if (pedido.state) u.searchParams.set("state", pedido.state);
+    location.replace(u.toString());
+  }
+
+  async function mostrar() {
+    var r = await sb.auth.getSession();
+    limparHash();
+    var sessao = r.data && r.data.session;
+    if (!sessao) { aviso(""); so("entrar"); return; }
+    // Conta sem Premium ou sem a função liberada: avisa e não chama `aprovar`.
+    var e;
+    try {
+      e = await fetch(FN + "/elegivel", { headers: { "Authorization": "Bearer " + sessao.access_token } });
+    } catch (x) { erro("Sem conexão. Tente de novo."); return; }
+    if (e.status !== 200) { erro("Não foi possível conferir a sua conta. Tente de novo."); return; }
+    var el = await e.json();
+    if (!el.premium) {
+      erro("Esta função é do plano Premium. Assine no app Aurora e abra o link de novo.");
+      return;
+    }
+    if (!el.liberado) {
+      erro("Esta função ainda não está liberada para a sua conta.");
+      return;
+    }
+    $("cliente").textContent = nomeCliente;
+    $("destino").textContent = new URL(pedido.redirectUri).host;
+    $("selo").hidden = verificado;
+    var ul = $("praticas"); ul.textContent = "";
+    pedido.escopos.forEach(function (e) {
+      var li = document.createElement("li"); li.textContent = PRATICAS[e]; ul.appendChild(li);
+    });
+    aviso(""); so("consentimento");
+  }
+
+  // Volta do login com Google (fluxo implícito): o cliente lê o `#access_token`;
+  // tira o hash da barra para o token não ficar no histórico.
+  function limparHash() {
+    if (location.hash && window.history && window.history.replaceState) {
+      window.history.replaceState(null, "", location.pathname + location.search);
+    }
+  }
+
+  async function permitir() {
+    $("btn-permitir").disabled = true;
+    var sessao = (await sb.auth.getSession()).data.session;
+    if (!sessao) { $("btn-permitir").disabled = false; so("entrar"); return; }
+    var resp;
+    try {
+      resp = await fetch(FN + "/aprovar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + sessao.access_token },
+        body: JSON.stringify({
+          client_id: pedido.clientId, redirect_uri: pedido.redirectUri,
+          escopos: pedido.escopos, code_challenge: pedido.challenge
+        })
+      });
+    } catch (e) { erro("Sem conexão. Tente de novo."); return; }
+    if (resp.status === 200) { voltar({ code: (await resp.json()).code }); return; }
+    if (resp.status === 402) { erro("Esta função é do plano Premium."); return; }
+    if (resp.status === 403) { erro("Esta função ainda não está liberada para a sua conta."); return; }
+    if (resp.status === 409) { erro("Você já tem 10 assistentes conectados. Revogue um no app e tente de novo."); return; }
+    if (resp.status === 429) { erro("Muitas tentativas. Espere um pouco e tente de novo."); return; }
+    erro("Não foi possível autorizar. Tente de novo.");
+  }
+
+  async function iniciar() {
+    pedido = lerPedido();
+    if (!pedido) { erro("Link inválido."); return; }
+    var c;
+    try {
+      c = await fetch(FN + "/cliente?client_id=" + encodeURIComponent(pedido.clientId) +
+        "&redirect_uri=" + encodeURIComponent(pedido.redirectUri));
+    } catch (e) { erro("Sem conexão. Tente de novo."); return; }
+    // Cliente ou destino não registrado: erro aqui, sem redirecionar.
+    if (c.status !== 200) { erro("Este assistente não está registrado. Volte ao assistente e tente de novo."); return; }
+    var dados = await c.json();
+    nomeCliente = dados.client_name;
+    // Sem lista de assistentes aprovados, só `verificado === true` do servidor tira o aviso.
+    verificado = dados.verificado === true;
+    if (!window.supabase || CHAVE_PUBLICAVEL.indexOf("PREENCHER") === 0) { erro("Página não configurada."); return; }
+    sb = window.supabase.createClient(SUPABASE_URL, CHAVE_PUBLICAVEL, {
+      auth: { persistSession: true, detectSessionInUrl: true, storageKey: "aurora-mcp-autorizar" }
+    });
+    $("btn-entrar").addEventListener("click", async function () {
+      var r = await sb.auth.signInWithPassword({ email: $("email").value, password: $("senha").value });
+      if (r.error) { aviso("E-mail ou senha incorretos."); return; }
+      mostrar();
+    });
+    $("btn-google").addEventListener("click", function () {
+      sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.href } });
+    });
+    $("btn-permitir").addEventListener("click", permitir);
+    $("btn-cancelar").addEventListener("click", function () { voltar({ error: "access_denied" }); });
+    mostrar();
+  }
+  iniciar();
+})();
+</script>
+</body>
+</html>
